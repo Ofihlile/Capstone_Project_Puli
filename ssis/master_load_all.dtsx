@@ -7,6 +7,7 @@
   DTS:LocaleID="1033"
   DTS:ObjectName="master_load_all"
   DTS:PackageType="5"
+  DTS:ProtectionLevel="0"
   DTS:VersionGUID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A00FF}">
   <DTS:Property
     DTS:Name="PackageFormatVersion">8</DTS:Property>
@@ -20,7 +21,7 @@
         DTS:Name="ConnectionString">"Data Source=" + @[$Package::server_name] + ";Initial Catalog=" + @[$Package::database_name] + ";Provider=SQLOLEDB.1;Integrated Security=SSPI;"</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
-          DTS:ConnectionString="Data Source=localhost;Initial Catalog=olist_dwh;Provider=SQLOLEDB.1;Integrated Security=SSPI;" />
+          DTS:ConnectionString="Data Source=(local);Initial Catalog=olist_dwh;Provider=SQLOLEDB.1;Integrated Security=SSPI;" />
       </DTS:ObjectData>
     </DTS:ConnectionManager>
   </DTS:ConnectionManagers>
@@ -39,7 +40,7 @@
       DTS:ObjectName="server_name">
       <DTS:Property
         DTS:DataType="8"
-        DTS:Name="ParameterValue">localhost</DTS:Property>
+        DTS:Name="ParameterValue">(local)</DTS:Property>
     </DTS:PackageParameter>
     <DTS:PackageParameter
       DTS:CreationName=""

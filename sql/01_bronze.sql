@@ -27,6 +27,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET @run_id = ISNULL(@run_id, NEWID());
+    IF NULLIF(LTRIM(RTRIM(@raw_path)), '') IS NULL
+    BEGIN
+        INSERT audit.etl_run_log(run_id,layer_name,step_name,status,message) VALUES (@run_id,'bronze','load_all','failed','raw_path is empty: set the raw_data_path parameter');
+        THROW 50002, 'raw_path is empty: set the raw_data_path parameter to the folder holding the 9 CSV files', 1;
+    END
     IF RIGHT(@raw_path, 1) <> '\' SET @raw_path += '\';
 
     DECLARE @map TABLE (tbl SYSNAME, file_name NVARCHAR(200));

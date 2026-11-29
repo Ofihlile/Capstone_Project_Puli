@@ -18,7 +18,9 @@ try {
     foreach ($f in '00_create_database.sql','01_bronze.sql','02_silver.sql','03_gold.sql','04_data_quality_tests.sql') {
         Invoke-Sql -File (Join-Path $sqlDir $f)                       # object creation is idempotent
     }
-    Invoke-Sql "EXEC bronze.load_all @raw_path = N'$RawDataPath', @run_id = '$runId'"
+    if (-not (Test-Path -LiteralPath $RawDataPath -PathType Container)) { throw "RawDataPath not found: $RawDataPath" }
+    $safePath = $RawDataPath.Replace("'", "''")                       # escape quotes before it goes into T-SQL
+    Invoke-Sql "EXEC bronze.load_all @raw_path = N'$safePath', @run_id = '$runId'"
     Invoke-Sql "EXEC silver.load_all @run_id = '$runId'"
     Invoke-Sql "EXEC gold.load_all   @run_id = '$runId'"
     Invoke-Sql "EXEC audit.run_data_quality_tests"

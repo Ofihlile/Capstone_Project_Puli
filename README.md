@@ -12,13 +12,15 @@ Olist data warehouse (bronze / silver / gold) on SQL Server, built from nine Oli
 | `sql/03_gold.sql` | Star schema, SCD Type 2 customers, and `gold.load_all` |
 | `sql/04_data_quality_tests.sql` | 10 data quality tests (`audit.run_data_quality_tests`) |
 | `sql/05_business_questions.sql` | 8 business questions, answered from gold only |
+| `ssis/olist_dwh_ssis.dtproj` | SSIS project. Open this in Visual Studio |
 | `ssis/master_load_all.dtsx` | Master SSIS package that runs the whole pipeline |
 | `scripts/run_pipeline.ps1` | Same pipeline from PowerShell |
 | `docs/data_dictionary.md` | Column-level dictionary for every layer |
 | `docs/results.md` | Re-run proof, data quality test results, and the answers to the 8 business questions |
+| `docs/lineage.md` | Table-level and column-level lineage from each CSV to gold |
 | `docs/diagrams/*.drawio` | Architecture, star schema, and pipeline control flow |
 | `data/raw/` | Put the 9 CSV files here. Git-ignored, only `.gitkeep` is tracked |
-| `Creating_DB.sql` | Earlier script that creates `OList_Stg` and `OList_dwh` (not used by the pipeline) |
+| `creating_db.sql` | Earlier script that creates `OList_Stg` and `OList_dwh`, kept for reference. Not used by the pipeline: `sql/00_create_database.sql` replaces it |
 
 The bronze SSIS load packages (`Load_*.dtsx`, `Master_Load_Bronze.dtsx`) live in the separate repo [Pulane_Capstone_Project_DE](https://github.com/Ofihlile/Pulane_Capstone_Project_DE). This repo does not depend on them.
 
@@ -33,7 +35,15 @@ The bronze SSIS load packages (`Load_*.dtsx`, `Master_Load_Bronze.dtsx`) live in
 - Everything lives in database `olist_dwh` (schemas `bronze`, `silver`, `gold`, `audit`).
 - Re-runnable: every load truncates and reloads (bronze, silver, facts) or upserts (dimensions). Two consecutive runs give identical row counts.
 
-Or run the SSIS package with `dtexec /File ssis\master_load_all.dtsx`, after setting the package parameters `raw_data_path` (required), `server_name` and `database_name`.
+Or run it from SSIS: open `ssis/olist_dwh_ssis.dtproj` in Visual Studio (SQL Server Integration Services Projects extension), set the package parameters, and run `master_load_all.dtsx`. Run `sql/00` to `sql/04` once first, so the stored procedures exist.
+
+| Package parameter | Default | Notes |
+|---|---|---|
+| `raw_data_path` | (empty) | Required. The folder holding the 9 CSV files. An empty value fails with a clear message |
+| `server_name` | `(local)` | The SQL Server instance |
+| `database_name` | `olist_dwh` | |
+
+The CSV path is read by the SQL Server service (`BULK INSERT`), so the service account needs read access to that folder.
 
 ## Layers
 
@@ -96,7 +106,9 @@ flowchart LR
     G -. logs .-> L
 ```
 
-Full column-level definitions are in `docs/data_dictionary.md`.
+Full column-level definitions are in `docs/data_dictionary.md`, and column-by-column lineage is in `docs/lineage.md`.
+
+Run the pipeline one run at a time. Two runs started together will collide on the bronze truncate, and one of them fails.
 
 ## Orchestration
 
@@ -105,5 +117,5 @@ Full column-level definitions are in `docs/data_dictionary.md`.
 ## Status
 
 - Verified on SQL Server 2025: bronze, silver, gold, 10 of 10 tests passing, 8 business queries, identical row counts across two runs.
-- `dtexec`: a good run exits 0; a bad CSV path exits 1, logs the failure and leaves bronze intact.
-- Not yet checked: the `.drawio` files have not been opened in draw.io, and `master_load_all.dtsx` has not been opened in Visual Studio. To open it in Visual Studio, add it to an SSIS project (Solution Explorer > Add > Existing Item).
+- SSIS project builds with Visual Studio 2026 (`devenv /Rebuild`: 1 succeeded, 0 failed). The built `.ispac` runs under `dtexec`. With the CSV path set it exits 0 and logs `master_load_all success`. With the path empty it exits 1 and the OnError handler logs the failure. Bronze is left intact either way.
+- Not yet checked: the `.drawio` files have not been opened in draw.io, and the package has not been opened in the Visual Studio designer. It builds and runs, but the designer will lay the tasks out itself on first open.
