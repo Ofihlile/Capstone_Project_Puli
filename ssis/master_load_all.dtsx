@@ -1,0 +1,275 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationName="Microsoft.Package"
+  DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0001}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="master_load_all"
+  DTS:PackageType="5"
+  DTS:VersionGUID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A00FF}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[olist_dwh]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+      DTS:ObjectName="olist_dwh">
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">"Data Source=" + @[$Package::server_name] + ";Initial Catalog=" + @[$Package::database_name] + ";Provider=SQLOLEDB.1;Integrated Security=SSPI;"</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=olist_dwh;Provider=SQLOLEDB.1;Integrated Security=SSPI;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:PackageParameters>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0003}"
+      DTS:ObjectName="raw_data_path">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue"></DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0004}"
+      DTS:ObjectName="server_name">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">localhost</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0005}"
+      DTS:ObjectName="database_name">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">olist_dwh</DTS:Property>
+    </DTS:PackageParameter>
+  </DTS:PackageParameters>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0006}"
+      DTS:EvaluateAsExpression="True"
+      DTS:Expression="REPLACE(REPLACE((DT_WSTR,50)@[System::ExecutionInstanceGUID],&quot;{&quot;,&quot;&quot;),&quot;}&quot;,&quot;&quot;)"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="run_id">
+      <DTS:VariableValue
+        DTS:DataType="8">00000000-0000-0000-0000-000000000000</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\bronze_load"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Truncate and reload bronze from the CSV files"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0010}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="bronze_load"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; Microsoft SQL Server; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+          SQLTask:SqlStatementSource="EXEC bronze.load_all @raw_path = ?, @run_id = ?;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="$Package::raw_data_path"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="-1" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="1"
+            SQLTask:DtsVariableName="User::run_id"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\silver_load"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Clean, type and deduplicate into silver"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0011}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="silver_load"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; Microsoft SQL Server; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+          SQLTask:SqlStatementSource="EXEC silver.load_all @run_id = ?;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::run_id"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\gold_load"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Build the star schema (SCD2 customers)"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0012}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="gold_load"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; Microsoft SQL Server; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+          SQLTask:SqlStatementSource="EXEC gold.load_all @run_id = ?;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::run_id"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\data_quality_tests"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Run the 10 data quality tests; fails the package if any fail"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0013}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="data_quality_tests"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; Microsoft SQL Server; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+          SQLTask:SqlStatementSource="EXEC audit.run_data_quality_tests;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\log_success"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Write the success row to audit.etl_run_log"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0014}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="log_success"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; Microsoft SQL Server; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+          SQLTask:SqlStatementSource="INSERT audit.etl_run_log(run_id, layer_name, step_name, status) VALUES (?, 'pipeline', 'master_load_all', 'success');"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::run_id"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[bronze_to_silver]"
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0020}"
+      DTS:From="Package\bronze_load"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="bronze_to_silver"
+      DTS:To="Package\silver_load" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[silver_to_gold]"
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0021}"
+      DTS:From="Package\silver_load"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="silver_to_gold"
+      DTS:To="Package\gold_load" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[gold_to_tests]"
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0022}"
+      DTS:From="Package\gold_load"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="gold_to_tests"
+      DTS:To="Package\data_quality_tests" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[tests_to_log]"
+      DTS:CreationName=""
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0023}"
+      DTS:From="Package\data_quality_tests"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="tests_to_log"
+      DTS:To="Package\log_success" />
+  </DTS:PrecedenceConstraints>
+  <DTS:EventHandlers>
+    <DTS:EventHandler
+      DTS:refId="Package.EventHandlers[OnError]"
+      DTS:CreationName="OnError"
+      DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0030}"
+      DTS:EventName="OnError"
+      DTS:LocaleID="-1">
+      <DTS:Variables />
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package.EventHandlers[OnError]\log_failure"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:Description="Write the failure (task name and error text) to audit.etl_run_log"
+          DTS:DTSID="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0032}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="log_failure"
+          DTS:TaskContact="Execute SQL Task; Microsoft Corporation; Microsoft SQL Server; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{3B1D0A10-5C2E-4F6A-9A11-0C7E5D2A0002}"
+              SQLTask:SqlStatementSource="INSERT audit.etl_run_log(run_id, layer_name, step_name, status, message) VALUES (?, 'pipeline', ?, 'failed', LEFT(?, 2000));"
+              xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="0"
+                SQLTask:DtsVariableName="User::run_id"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="-1" />
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="1"
+                SQLTask:DtsVariableName="System::SourceName"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="-1" />
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="2"
+                SQLTask:DtsVariableName="System::ErrorDescription"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="-1" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:EventHandler>
+  </DTS:EventHandlers>
+</DTS:Executable>

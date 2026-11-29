@@ -1,0 +1,11 @@
+# Raw data stays out of git (the folder itself is kept via .gitkeep)
+data/raw/*
+!data/raw/.gitkeep
+*.csv
+
+# Visual Studio / SSIS build output
+.vs/
+bin/
+obj/
+*.user
+*.dtproj.user
