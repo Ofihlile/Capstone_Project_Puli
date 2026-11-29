@@ -15,6 +15,7 @@ Olist data warehouse (bronze / silver / gold) on SQL Server, built from nine Oli
 | `ssis/master_load_all.dtsx` | Master SSIS package that runs the whole pipeline |
 | `scripts/run_pipeline.ps1` | Same pipeline from PowerShell |
 | `docs/data_dictionary.md` | Column-level dictionary for every layer |
+| `docs/results.md` | Re-run proof, data quality test results, and the answers to the 8 business questions |
 | `docs/diagrams/*.drawio` | Architecture, star schema, and pipeline control flow |
 | `data/raw/` | Put the 9 CSV files here. Git-ignored, only `.gitkeep` is tracked |
 | `Creating_DB.sql` | Earlier script that creates `OList_Stg` and `OList_dwh` (not used by the pipeline) |
